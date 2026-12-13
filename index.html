@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16202c">
+<title>Brzi oglas za OLX.ba</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<!-- Tailwind Play CDN: dovoljan za MVP i lokalno testiranje -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: { ink: '#16202c', shelf: '#edf0f3', sticker: '#ffd233', go: '#13795b', warn: '#b8401a', line: '#cfd6de' },
+        fontFamily: { sans: ['Archivo', 'system-ui', 'sans-serif'] },
+      },
+    },
+  };
+</script>
+<style>
+  :root { --ink: #16202c; --shelf: #edf0f3; --sticker: #ffd233; --line: #cfd6de; }
+  [hidden] { display: none !important; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'Archivo', system-ui, sans-serif; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+  /* Dugmad */
+  .btn { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; border-radius: 14px; font-size: 1.0625rem; font-weight: 700; transition: transform .08s; }
+  .btn:active { transform: scale(.985); }
+  .btn:disabled { opacity: .4; }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-ghost { border: 2px solid var(--ink); color: var(--ink); }
+
+  /* Tražilo kamere */
+  .vf { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 6px; background: #1d2937; display: grid; place-items: center; }
+  .vf > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .vf > i { position: absolute; z-index: 2; width: 30px; height: 30px; border: 3px solid var(--sticker); }
+  .vf > i:nth-of-type(1) { top: 14px; left: 14px; border-right: 0; border-bottom: 0; }
+  .vf > i:nth-of-type(2) { top: 14px; right: 14px; border-left: 0; border-bottom: 0; }
+  .vf > i:nth-of-type(3) { bottom: 14px; left: 14px; border-right: 0; border-top: 0; }
+  .vf > i:nth-of-type(4) { bottom: 14px; right: 14px; border-left: 0; border-top: 0; }
+  .scan { position: absolute; z-index: 1; left: 0; right: 0; height: 3px; background: var(--sticker); box-shadow: 0 0 18px 4px rgba(255, 210, 51, .55); animation: scan 2.2s ease-in-out infinite alternate; }
+  @keyframes scan { from { top: 8%; } to { top: 92%; } }
+
+  .spin { width: 22px; height: 22px; border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .scan { animation: none; top: 50%; } .spin { animation-duration: 2.4s; } }
+
+  /* Cjenovnik: cijena na žutoj naljepnici */
+  .tag { position: relative; border-radius: 18px; background: var(--sticker); padding: 14px 18px 14px 68px; }
+  .tag::before { content: ""; position: absolute; left: 22px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: var(--shelf); box-shadow: inset 0 2px 0 rgba(0, 0, 0, .22); }
+  .tag:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .tag input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 3.5rem; line-height: 1.1; font-weight: 800; font-stretch: 62%; font-variant-numeric: tabular-nums; }
+  .tag input::placeholder { color: rgba(22, 32, 44, .3); }
+
+  /* Stanje */
+  .cond { min-height: 64px; border: 2px solid var(--ink); border-radius: 14px; background: #fff; font-size: 1.125rem; font-weight: 700; }
+  .cond[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* Polja */
+  .field { width: 100%; border: 2px solid var(--line); border-radius: 12px; background: #fff; padding: 12px; font-size: 1rem; font-weight: 400; }
+  .field:focus { border-color: var(--ink); outline: 0; }
+
+  /* Prekidač */
+  .switch { appearance: none; flex: none; position: relative; width: 52px; height: 30px; border-radius: 999px; background: var(--line); transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch:checked { background: #13795b; }
+  .switch:checked::after { transform: translateX(22px); }
+  .switch:disabled { opacity: .6; }
+</style>
+</head>
+
+<body class="min-h-dvh bg-shelf text-ink">
+<div class="mx-auto flex min-h-dvh max-w-md flex-col">
+
+  <header class="px-5 pb-3 pt-[max(1.25rem,env(safe-area-inset-top))]">
+    <div class="flex items-center justify-between">
+      <h1 class="text-xl font-extrabold tracking-tight" style="font-stretch:112%">Brzi oglas</h1>
+      <span id="modeBadge" class="rounded-md bg-ink px-2 py-1 text-xs font-bold text-sticker" hidden>Demo mod</span>
+    </div>
+    <ol id="progress" class="mt-3 flex gap-1.5" aria-hidden="true">
+      <li class="h-1.5 flex-1 rounded-full bg-ink"></li>
+      <li class="h-1.5 flex-1 rounded-full bg-line"></li>
+      <li class="h-1.5 flex-1 rounded-full bg-line"></li>
+      <li class="h-1.5 flex-1 rounded-full bg-line"></li>
+    </ol>
+    <p id="stepLabel" class="mt-2 text-sm text-ink/70" aria-live="polite">Korak 1 od 4: slika</p>
+  </header>
+
+  <main class="flex-1 px-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
+
+    <!-- Korak 1: kamera -->
+    <section id="step1" class="space-y-4">
+      <div class="vf">
+        <i></i><i></i><i></i><i></i>
+        <div class="relative z-[1] flex flex-col items-center gap-3 px-8 text-center text-white/90">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#ffd233" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.6-2.4A1 1 0 0 1 9.4 5h5.2a1 1 0 0 1 .8.6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+          <p class="text-lg font-semibold leading-snug">Postavi artikl u okvir i uslikaj ga</p>
+          <p class="text-sm text-white/60">Dobro svjetlo i cijeli artikl u kadru daju tačniji opis.</p>
+        </div>
+      </div>
+      <button id="shootBtn" type="button" class="btn btn-primary">Uslikaj artikl</button>
+      <button id="galleryBtn" type="button" class="btn btn-ghost">Učitaj iz galerije</button>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" class="sr-only" tabindex="-1">
+      <input id="galleryInput" type="file" accept="image/*" class="sr-only" tabindex="-1">
+    </section>
+
+    <!-- Korak 2: AI analiza -->
+    <section id="step2" class="space-y-4" hidden>
+      <div class="vf">
+        <i></i><i></i><i></i><i></i>
+        <img id="analyzeImg" alt="Slika artikla koju AI analizira">
+        <div id="scanLine" class="scan"></div>
+      </div>
+      <div id="analyzeStatus" class="flex items-center justify-center gap-3 py-2" role="status">
+        <span class="spin" aria-hidden="true"></span>
+        <p class="text-lg font-semibold">AI analizira artikl...</p>
+      </div>
+      <div id="analyzeError" class="space-y-3" hidden>
+        <p id="analyzeErrorText" class="rounded-xl bg-[#fdebe3] p-4 font-medium text-warn" role="alert"></p>
+        <button id="retryBtn" type="button" class="btn btn-primary">Analiziraj ponovo</button>
+        <button id="otherPhotoBtn" type="button" class="btn btn-ghost">Uslikaj drugi artikl</button>
+      </div>
+    </section>
+
+    <!-- Korak 3: cijena i stanje -->
+    <section id="step3" class="space-y-5" hidden>
+      <div class="flex items-start gap-3">
+        <img id="thumb" alt="" class="h-20 w-20 shrink-0 rounded-md object-cover">
+        <div class="min-w-0">
+          <h2 id="aiTitle" class="text-xl font-bold leading-tight"></h2>
+          <p id="aiSummary" class="mt-1 text-[0.95rem] leading-snug text-ink/75"></p>
+        </div>
+      </div>
+
+      <div id="damageBox" class="rounded-xl border-2 border-warn bg-[#fdebe3] p-4" role="alert" hidden>
+        <p class="font-bold text-warn">AI vidi oštećenja na artiklu</p>
+        <ul id="damageList" class="mt-1 list-disc pl-5 text-[0.95rem]"></ul>
+        <p class="mt-2 text-sm text-ink/70">Navedena su i u opisu oglasa. Provjeri jesu li tačna.</p>
+      </div>
+
+      <details class="rounded-xl bg-white p-4">
+        <summary class="cursor-pointer font-semibold">Šta je AI vidio, a šta samo pretpostavlja</summary>
+        <p class="mt-3 text-sm font-semibold">Vidljivo na slici</p>
+        <ul id="factsList" class="mt-1 list-disc pl-5 text-[0.95rem]"></ul>
+        <p class="mt-3 text-sm font-semibold">Pretpostavke: provjeri ih</p>
+        <ul id="assumptionsList" class="mt-1 list-disc pl-5 text-[0.95rem]"></ul>
+      </details>
+
+      <div class="tag">
+        <label for="price" class="block text-sm font-bold">Cijena</label>
+        <div class="flex items-baseline gap-2">
+          <input id="price" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+          <span class="text-2xl font-extrabold">KM</span>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend class="mb-2 text-sm font-bold">Stanje</legend>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" class="cond" data-cond="used" aria-pressed="false">Korišteno</button>
+          <button type="button" class="cond" data-cond="new" aria-pressed="false">Novo</button>
+        </div>
+      </fieldset>
+
+      <div>
+        <button id="editToggle" type="button" class="font-semibold underline underline-offset-4" aria-expanded="false" aria-controls="editBox">Uredi naslov/opis</button>
+        <div id="editBox" class="mt-3 space-y-3" hidden>
+          <label class="block text-sm font-semibold">Naslov
+            <input id="titleInput" class="field mt-1" type="text">
+          </label>
+          <label class="block text-sm font-semibold">Opis
+            <textarea id="descInput" class="field mt-1" rows="7"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <button id="toStep4" type="button" class="btn btn-primary" disabled>Nastavi na objavu</button>
+    </section>
+
+    <!-- Korak 4: OLX račun i objava -->
+    <section id="step4" class="space-y-5" hidden>
+      <h2 class="text-xl font-bold">Objava na OLX</h2>
+
+      <div class="flex items-center gap-3 rounded-xl bg-white p-3">
+        <img id="thumb4" alt="" class="h-16 w-16 shrink-0 rounded-md object-cover">
+        <div class="min-w-0 flex-1">
+          <p id="sumTitle" class="truncate font-semibold"></p>
+          <p id="sumMeta" class="text-sm text-ink/70"></p>
+        </div>
+      </div>
+
+      <div class="space-y-3 rounded-xl bg-white p-4">
+        <label class="flex items-center justify-between gap-4">
+          <span class="font-semibold">Demo OLX račun: povezan</span>
+          <input id="demoToggle" type="checkbox" role="switch" class="switch">
+        </label>
+        <p id="connectNote" class="text-sm text-ink/70"></p>
+
+        <div id="realConnect" class="space-y-3 border-t border-line pt-3" hidden>
+          <label class="block text-sm font-semibold">OLX API token
+            <input id="tokenInput" class="field mt-1" type="password" autocomplete="off" placeholder="npr. 163|1bA8cq...">
+          </label>
+          <details>
+            <summary class="cursor-pointer text-sm font-semibold">Nemam token: prijavi me</summary>
+            <div class="mt-3 space-y-3">
+              <input id="olxUser" class="field" type="text" autocomplete="username" placeholder="OLX email ili korisničko ime">
+              <input id="olxPass" class="field" type="password" autocomplete="current-password" placeholder="OLX lozinka">
+              <button id="loginBtn" type="button" class="btn btn-ghost">Prijavi se na OLX</button>
+              <p id="loginMsg" class="text-sm" role="status"></p>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <p id="publishError" class="rounded-xl bg-[#fdebe3] p-4 font-medium text-warn" role="alert" hidden></p>
+      <button id="publishBtn" type="button" class="btn btn-primary">Objavi na OLX</button>
+      <button id="backBtn" type="button" class="btn btn-ghost">Nazad na cijenu i stanje</button>
+    </section>
+
+    <!-- Uspjeh -->
+    <section id="success" class="space-y-5" hidden>
+      <div class="flex items-center gap-3">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-go text-white" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </span>
+        <h2 class="text-2xl font-extrabold leading-tight">Uspješno objavljeno na OLX!</h2>
+      </div>
+      <p id="successMeta" class="text-[0.95rem] text-ink/75"></p>
+
+      <article class="overflow-hidden rounded-2xl bg-white shadow-[0_1px_0_rgba(22,32,44,.12)]">
+        <img id="prevImg" alt="" class="aspect-[4/3] w-full object-cover">
+        <div class="space-y-2 p-4">
+          <p id="prevPrice" class="text-3xl font-extrabold" style="font-stretch:75%"></p>
+          <h3 id="prevTitle" class="text-lg font-bold leading-snug"></h3>
+          <p id="prevState" class="inline-block rounded-md bg-shelf px-2 py-1 text-sm font-semibold"></p>
+          <p id="prevDesc" class="whitespace-pre-line text-[0.95rem] leading-relaxed text-ink/85"></p>
+        </div>
+      </article>
+
+      <a id="olxLink" class="btn btn-primary" target="_blank" rel="noopener" hidden>Otvori oglas na OLX.ba</a>
+      <button id="newBtn" type="button" class="btn btn-ghost">Objavi novi artikl</button>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const LABELS = ['slika', 'analiza', 'cijena i stanje', 'objava'];
+  const COND_LABEL = { used: 'Korišteno', new: 'Novo' };
+
+  const app = { blob: null, previewUrl: '', analysis: null, cond: null, serverDemo: false, demo: true, token: '' };
+  try {
+    app.token = localStorage.getItem('olxToken') || '';
+    app.demo = localStorage.getItem('olxDemo') !== 'false';
+  } catch { /* privatni mod */ }
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
+
+  const fmtPrice = (n) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+  const priceValue = () => parseFloat($('#price').value.replace(',', '.'));
+
+  // --- navigacija ---------------------------------------------------------
+  function go(step) {
+    for (const id of ['step1', 'step2', 'step3', 'step4', 'success']) $('#' + id).hidden = true;
+    $(step === 'done' ? '#success' : '#step' + step).hidden = false;
+    const n = step === 'done' ? 4 : step;
+    $$('#progress li').forEach((li, i) => {
+      li.className = 'h-1.5 flex-1 rounded-full ' + (i < n ? 'bg-ink' : 'bg-line');
+    });
+    $('#stepLabel').textContent = step === 'done' ? 'Gotovo' : `Korak ${step} od 4: ${LABELS[step - 1]}`;
+    window.scrollTo({ top: 0 });
+  }
+
+  // --- slika: smanji na max 1024px prije slanja ---------------------------
+  async function resizeImage(file, max = 1024) {
+    let source = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => null);
+    let w, h;
+    if (source) {
+      w = source.width; h = source.height;
+    } else {
+      source = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = URL.createObjectURL(file);
+      });
+      w = source.naturalWidth; h = source.naturalHeight;
+    }
+    const scale = Math.min(1, max / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+    source.close?.();
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('resize');
+    return blob;
+  }
+
+  $('#shootBtn').onclick = () => $('#cameraInput').click();
+  $('#galleryBtn').onclick = () => $('#galleryInput').click();
+  $('#otherPhotoBtn').onclick = () => go(1);
+  for (const sel of ['#cameraInput', '#galleryInput']) {
+    $(sel).addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (file) handleFile(file);
+    });
+  }
+
+  async function handleFile(file) {
+    go(2);
+    showAnalyzing();
+    try {
+      app.blob = await resizeImage(file, 1024);
+    } catch {
+      return showAnalyzeError('Ne mogu pročitati ovu sliku. Probaj drugu.', false);
+    }
+    if (app.previewUrl) URL.revokeObjectURL(app.previewUrl);
+    app.previewUrl = URL.createObjectURL(app.blob);
+    $('#analyzeImg').src = app.previewUrl;
+    runAnalysis();
+  }
+
+  // --- korak 2: analiza ---------------------------------------------------
+  function showAnalyzing() {
+    $('#analyzeStatus').hidden = false;
+    $('#scanLine').hidden = false;
+    $('#analyzeError').hidden = true;
+  }
+  function showAnalyzeError(msg, canRetry = true) {
+    $('#analyzeStatus').hidden = true;
+    $('#scanLine').hidden = true;
+    $('#analyzeErrorText').textContent = msg;
+    $('#retryBtn').hidden = !canRetry;
+    $('#analyzeError').hidden = false;
+  }
+  $('#retryBtn').onclick = () => { showAnalyzing(); runAnalysis(); };
+
+  async function runAnalysis() {
+    const fd = new FormData();
+    fd.append('image', app.blob, 'artikl.jpg');
+    try {
+      const res = await fetch('/api/analyze', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Analiza nije uspjela.');
+      if (!data.title) throw new Error(data.short_summary || 'AI nije prepoznao artikl. Probaj bližu i svjetliju sliku.');
+      app.analysis = data;
+      fillStep3(data);
+      go(3);
+    } catch (e) {
+      showAnalyzeError(e instanceof TypeError ? 'Server nije dostupan. Provjeri da je "npm start" pokrenut.' : e.message);
+    }
+  }
+
+  // --- korak 3: cijena i stanje -------------------------------------------
+  function fillList(sel, items, emptyText) {
+    $(sel).replaceChildren(
+      ...(items.length ? items : [emptyText]).map((t) => Object.assign(document.createElement('li'), { textContent: t })),
+    );
+  }
+
+  function fillStep3(a) {
+    $('#thumb').src = app.previewUrl;
+    $('#aiTitle').textContent = a.title;
+    $('#aiSummary').textContent = a.short_summary;
+    $('#damageBox').hidden = !a.damages.length;
+    fillList('#damageList', a.damages, '');
+    fillList('#factsList', a.certain_facts, 'Nema izdvojenih činjenica.');
+    fillList('#assumptionsList', a.assumptions, 'Nema pretpostavki.');
+    $('#titleInput').value = a.title;
+    $('#descInput').value = a.description;
+    $('#price').value = '';
+    $('#editBox').hidden = true;
+    $('#editToggle').setAttribute('aria-expanded', 'false');
+    setCond(null);
+  }
+
+  function setCond(value) {
+    app.cond = value;
+    $$('.cond').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cond === value)));
+    refreshNext();
+  }
+  function refreshNext() {
+    $('#toStep4').disabled = !(priceValue() > 0 && app.cond);
+  }
+
+  $$('.cond').forEach((b) => (b.onclick = () => setCond(b.dataset.cond)));
+  $('#price').addEventListener('input', (e) => {
+    e.target.value = e.target.value.replace(/[^\d.,]/g, '');
+    refreshNext();
+  });
+  $('#editToggle').onclick = () => {
+    const box = $('#editBox');
+    box.hidden = !box.hidden;
+    $('#editToggle').setAttribute('aria-expanded', String(!box.hidden));
+  };
+
+  $('#toStep4').onclick = () => {
+    $('#thumb4').src = app.previewUrl;
+    $('#sumTitle').textContent = $('#titleInput').value.trim() || app.analysis.title;
+    $('#sumMeta').textContent = `${fmtPrice(priceValue())} KM, ${COND_LABEL[app.cond].toLowerCase()}`;
+    $('#publishError').hidden = true;
+    setupConnect();
+    go(4);
+  };
+  $('#backBtn').onclick = () => go(3);
+
+  // --- korak 4: OLX račun i objava ----------------------------------------
+  function setupConnect() {
+    const t = $('#demoToggle');
+    if (app.serverDemo) {
+      app.demo = true;
+      t.checked = true;
+      t.disabled = true;
+    } else {
+      t.checked = app.demo;
+      t.disabled = false;
+    }
+    $('#realConnect').hidden = t.checked;
+    $('#tokenInput').value = app.token;
+    $('#modeBadge').hidden = !t.checked;
+    $('#connectNote').textContent = app.serverDemo
+      ? 'Server radi u DEMO_MODE. Ništa se ne objavljuje stvarno.'
+      : t.checked
+        ? 'Ništa se ne objavljuje stvarno. Server vraća simuliran odgovor.'
+        : 'Oglas ide na tvoj pravi OLX račun.';
+  }
+
+  $('#demoToggle').onchange = (e) => {
+    app.demo = e.target.checked;
+    save('olxDemo', String(app.demo));
+    setupConnect();
+  };
+  $('#tokenInput').addEventListener('input', (e) => {
+    app.token = e.target.value.trim();
+    save('olxToken', app.token);
+  });
+
+  $('#loginBtn').onclick = async () => {
+    const msg = $('#loginMsg');
+    msg.textContent = 'Prijavljujem...';
+    try {
+      const res = await fetch('/api/olx-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: $('#olxUser').value.trim(), password: $('#olxPass').value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Prijava nije uspjela.');
+      app.token = data.token;
+      save('olxToken', app.token);
+      $('#tokenInput').value = app.token;
+      $('#olxPass').value = '';
+      msg.textContent = 'Povezano: ' + (data.user?.username || 'OLX račun');
+    } catch (e) {
+      msg.textContent = e instanceof TypeError ? 'Server nije dostupan.' : e.message;
+    }
+  };
+
+  $('#publishBtn').onclick = async () => {
+    const btn = $('#publishBtn');
+    const err = $('#publishError');
+    err.hidden = true;
+    const useDemo = app.serverDemo || app.demo;
+    if (!useDemo && !app.token) {
+      err.textContent = 'Zalijepi OLX token ili se prijavi, pa pokušaj ponovo.';
+      err.hidden = false;
+      return;
+    }
+
+    const title = $('#titleInput').value.trim() || app.analysis.title;
+    const description = $('#descInput').value.trim();
+    const price = priceValue();
+
+    const fd = new FormData();
+    fd.append('image', app.blob, 'artikl.jpg');
+    fd.append('title', title);
+    fd.append('short_summary', app.analysis.short_summary);
+    fd.append('description', description);
+    fd.append('price', String(price));
+    fd.append('state', app.cond);
+    fd.append('suggested_category', app.analysis.suggested_category);
+    fd.append('demo', String(useDemo));
+    fd.append('token', useDemo ? '' : app.token);
+
+    btn.disabled = true;
+    btn.textContent = 'Objavljujem...';
+    try {
+      const res = await fetch('/api/publish-olx', { method: 'POST', body: fd });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Objava nije uspjela.');
+      renderSuccess(data, { title, description, price });
+    } catch (e) {
+      err.textContent = e instanceof TypeError ? 'Server nije dostupan. Provjeri da je "npm start" pokrenut.' : e.message;
+      err.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Objavi na OLX';
+    }
+  };
+
+  function renderSuccess(data, { title, description, price }) {
+    $('#prevImg').src = app.previewUrl;
+    $('#prevPrice').textContent = `${fmtPrice(price)} KM`;
+    $('#prevTitle').textContent = title;
+    $('#prevState').textContent = COND_LABEL[app.cond];
+    $('#prevDesc').textContent = description;
+
+    const link = $('#olxLink');
+    if (data.demo) {
+      $('#successMeta').textContent = `Demo: ništa nije stvarno objavljeno. Ovako bi izgledao tvoj oglas (simulirani ID #${data.id}).`;
+      link.hidden = true;
+    } else {
+      $('#successMeta').textContent = `Oglas #${data.id} je aktivan na tvom OLX računu.`;
+      link.href = data.url;
+      link.hidden = false;
+    }
+    go('done');
+  }
+
+  $('#newBtn').onclick = () => {
+    if (app.previewUrl) URL.revokeObjectURL(app.previewUrl);
+    Object.assign(app, { blob: null, previewUrl: '', analysis: null, cond: null });
+    go(1);
+  };
+
+  // --- start --------------------------------------------------------------
+  fetch('/api/config')
+    .then((r) => r.json())
+    .then((c) => { app.serverDemo = !!c.demoMode; })
+    .catch(() => {})
+    .finally(() => {
+      $('#modeBadge').hidden = !(app.serverDemo || app.demo);
+      go(1);
+    });
+})();
+</script>
+</body>
+</html>
